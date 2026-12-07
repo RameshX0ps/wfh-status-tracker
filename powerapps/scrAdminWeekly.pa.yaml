@@ -1,0 +1,696 @@
+# =====================================================================
+#  scrAdminWeekly – Admin weekly matrix (board 04)
+# =====================================================================
+Screens:
+  scrAdminWeekly:
+    Properties:
+      Fill: =clrCanvas
+      OnVisible: |-
+        =If(!gIsAdmin, Navigate(scrCalendar, ScreenTransition.None));
+        If(
+            IsBlank(locWeekStart),
+            UpdateContext({locWeekStart: DateAdd(Today(), 1 - Weekday(Today(), StartOfWeek.Monday), TimePeriods.Days)})
+        );
+        ClearCollect(
+            colWeekAtt,
+            Filter(WFH_Attendance, DayKey >= Value(Text(locWeekStart, "yyyymmdd")) && DayKey <= Value(Text(DateAdd(locWeekStart, 4, TimePeriods.Days), "yyyymmdd")))
+        )
+    Children:
+      # ------------------------------------------------------------ header
+      - hdrBar_Wk:
+          Control: Rectangle@2.3.0
+          Properties:
+            Fill: =Color.White
+            Width: =Parent.Width
+            Height: =64
+      - hdrLine_Wk:
+          Control: Rectangle@2.3.0
+          Properties:
+            Fill: =clrBorder
+            Y: =63
+            Width: =Parent.Width
+            Height: =1
+      - hdrLogo_Wk:
+          Control: Classic/Button@2.2.0
+          Properties:
+            Text: ="W"
+            X: =24
+            Y: =16
+            Width: =32
+            Height: =32
+            Fill: =clrPrimary
+            Color: =Color.White
+            DisabledFill: =clrPrimary
+            DisabledColor: =Color.White
+            BorderThickness: =0
+            RadiusTopLeft: =8
+            RadiusTopRight: =8
+            RadiusBottomLeft: =8
+            RadiusBottomRight: =8
+            Font: =Font.'Segoe UI'
+            FontWeight: =FontWeight.Bold
+            Size: =szBody
+            DisplayMode: =DisplayMode.View
+            TabIndex: =-1
+      - hdrApp_Wk:
+          Control: Label@2.5.1
+          Properties:
+            Text: ="WFH Status Tracker"
+            X: =66
+            Y: =12
+            Width: =200
+            Height: =22
+            Font: =Font.'Segoe UI'
+            FontWeight: =FontWeight.Semibold
+            Size: =szH2
+            Color: =clrInk
+      - hdrTeam_Wk:
+          Control: Label@2.5.1
+          Properties:
+            Text: ="Production IT"
+            X: =66
+            Y: =33
+            Width: =200
+            Height: =18
+            Font: =Font.'Segoe UI'
+            Size: =szCaption
+            Color: =clrMuted
+      - hdrNavCal_Wk:
+          Control: Classic/Button@2.2.0
+          Properties:
+            Text: ="My calendar"
+            X: =290
+            Y: =0
+            Width: =120
+            Height: =62
+            Fill: =Color.Transparent
+            HoverFill: =clrPrimaryTint
+            PressedFill: =clrPrimaryTint
+            Color: =clrMuted
+            HoverColor: =clrPrimary
+            BorderThickness: =0
+            RadiusTopLeft: =0
+            RadiusTopRight: =0
+            RadiusBottomLeft: =0
+            RadiusBottomRight: =0
+            Font: =Font.'Segoe UI'
+            Size: =szBody
+            OnSelect: =Navigate(scrCalendar, ScreenTransition.None)
+      - hdrNavAdmin_Wk:
+          Control: Classic/Button@2.2.0
+          Properties:
+            Text: ="Admin"
+            X: =414
+            Y: =0
+            Width: =90
+            Height: =62
+            Fill: =Color.Transparent
+            HoverFill: =clrPrimaryTint
+            PressedFill: =clrPrimaryTint
+            Color: =clrPrimary
+            HoverColor: =clrPrimary
+            BorderThickness: =0
+            RadiusTopLeft: =0
+            RadiusTopRight: =0
+            RadiusBottomLeft: =0
+            RadiusBottomRight: =0
+            Font: =Font.'Segoe UI'
+            FontWeight: =FontWeight.Semibold
+            Size: =szBody
+            OnSelect: =Navigate(scrAdminDaily, ScreenTransition.None)
+      - hdrNavAdminLine_Wk:
+          Control: Rectangle@2.3.0
+          Properties:
+            Fill: =clrPrimary
+            X: =414
+            Y: =61
+            Width: =90
+            Height: =3
+      - hdrName_Wk:
+          Control: Label@2.5.1
+          Properties:
+            Text: =gMe.Title
+            X: =880
+            Y: =11
+            Width: =400
+            Height: =22
+            Align: =Align.Right
+            Font: =Font.'Segoe UI'
+            FontWeight: =FontWeight.Semibold
+            Size: =szBody
+            Color: =clrInk
+      - hdrRole_Wk:
+          Control: Label@2.5.1
+          Properties:
+            Text: =gMe.Designation & " · Admin"
+            X: =880
+            Y: =32
+            Width: =400
+            Height: =20
+            Align: =Align.Right
+            Font: =Font.'Segoe UI'
+            Size: =szCaption
+            Color: =clrMuted
+      - hdrInitials_Wk:
+          Control: Classic/Button@2.2.0
+          Properties:
+            Text: =gMe.Initials
+            X: =1294
+            Y: =12
+            Width: =40
+            Height: =40
+            Fill: =ColorValue("#EDE9FE")
+            DisabledFill: =ColorValue("#EDE9FE")
+            Color: =ColorValue("#4C1D95")
+            DisabledColor: =ColorValue("#4C1D95")
+            BorderThickness: =0
+            RadiusTopLeft: =20
+            RadiusTopRight: =20
+            RadiusBottomLeft: =20
+            RadiusBottomRight: =20
+            Font: =Font.'Segoe UI'
+            FontWeight: =FontWeight.Semibold
+            Size: =szSmall
+            DisplayMode: =DisplayMode.View
+            TabIndex: =-1
+      - hdrPhoto_Wk:
+          Control: Image@2.2.3
+          Properties:
+            Image: =gMe.Photo
+            Visible: =!IsBlank(gMe.Photo)
+            X: =1294
+            Y: =12
+            Width: =40
+            Height: =40
+            ImagePosition: =ImagePosition.Fill
+            RadiusTopLeft: =20
+            RadiusTopRight: =20
+            RadiusBottomLeft: =20
+            RadiusBottomRight: =20
+            AccessibleLabel: ="Photo of " & gMe.Title
+
+      # ------------------------------------------------------------ admin tabs + week nav + search
+      - btnTabsBg_Wk:
+          Control: Classic/Button@2.2.0
+          Properties:
+            Text: =""
+            X: =24
+            Y: =82
+            Width: =264
+            Height: =38
+            Fill: =ColorValue("#E9EDF3")
+            DisabledFill: =ColorValue("#E9EDF3")
+            BorderThickness: =0
+            RadiusTopLeft: =10
+            RadiusTopRight: =10
+            RadiusBottomLeft: =10
+            RadiusBottomRight: =10
+            DisplayMode: =DisplayMode.View
+            TabIndex: =-1
+      - btnTabDaily_Wk:
+          Control: Classic/Button@2.2.0
+          Properties:
+            Text: ="Daily"
+            X: =27
+            Y: =85
+            Width: =84
+            Height: =32
+            Fill: =Color.Transparent
+            HoverFill: =RGBA(255, 255, 255, 0.6)
+            Color: =clrMuted
+            HoverColor: =clrInk
+            BorderThickness: =0
+            RadiusTopLeft: =8
+            RadiusTopRight: =8
+            RadiusBottomLeft: =8
+            RadiusBottomRight: =8
+            Font: =Font.'Segoe UI'
+            Size: =szSmall
+            OnSelect: =Navigate(scrAdminDaily, ScreenTransition.None)
+      - btnTabWeekly_Wk:
+          Control: Classic/Button@2.2.0
+          Properties:
+            Text: ="Weekly"
+            X: =114
+            Y: =85
+            Width: =84
+            Height: =32
+            Fill: =Color.White
+            HoverFill: =Color.White
+            Color: =clrInk
+            HoverColor: =clrInk
+            BorderThickness: =0
+            RadiusTopLeft: =8
+            RadiusTopRight: =8
+            RadiusBottomLeft: =8
+            RadiusBottomRight: =8
+            Font: =Font.'Segoe UI'
+            FontWeight: =FontWeight.Semibold
+            Size: =szSmall
+            OnSelect: =Navigate(scrAdminWeekly, ScreenTransition.None)
+      - btnTabMonthly_Wk:
+          Control: Classic/Button@2.2.0
+          Properties:
+            Text: ="Monthly"
+            X: =201
+            Y: =85
+            Width: =84
+            Height: =32
+            Fill: =Color.Transparent
+            HoverFill: =RGBA(255, 255, 255, 0.6)
+            Color: =clrMuted
+            HoverColor: =clrInk
+            BorderThickness: =0
+            RadiusTopLeft: =8
+            RadiusTopRight: =8
+            RadiusBottomLeft: =8
+            RadiusBottomRight: =8
+            Font: =Font.'Segoe UI'
+            Size: =szSmall
+            OnSelect: =Navigate(scrAdminMonthly, ScreenTransition.None)
+      - icoPrevWeek:
+          Control: Classic/Icon@2.5.0
+          Properties:
+            Icon: =Icon.ChevronLeft
+            AccessibleLabel: ="Previous week"
+            X: =306
+            Y: =85
+            Width: =32
+            Height: =32
+            PaddingTop: =8
+            PaddingBottom: =8
+            PaddingLeft: =8
+            PaddingRight: =8
+            Color: =clrBody
+            BorderColor: =clrBorder
+            BorderThickness: =1
+            OnSelect: |-
+              =With(
+                  {w: DateAdd(locWeekStart, -7, TimePeriods.Days)},
+                  UpdateContext({locWeekStart: w});
+                  ClearCollect(colWeekAtt, Filter(WFH_Attendance, DayKey >= Value(Text(w, "yyyymmdd")) && DayKey <= Value(Text(DateAdd(w, 4, TimePeriods.Days), "yyyymmdd"))))
+              )
+      - lblWeekTitle:
+          Control: Label@2.5.1
+          Properties:
+            Text: ="Week " & ISOWeekNum(locWeekStart) & " · " & Text(locWeekStart, "d mmm") & " – " & Text(DateAdd(locWeekStart, 4, TimePeriods.Days), "d mmm yyyy")
+            X: =346
+            Y: =82
+            Width: =330
+            Height: =38
+            Font: =Font.'Segoe UI'
+            FontWeight: =FontWeight.Semibold
+            Size: =13.5
+            Color: =clrInk
+      - icoNextWeek:
+          Control: Classic/Icon@2.5.0
+          Properties:
+            Icon: =Icon.ChevronRight
+            AccessibleLabel: ="Next week"
+            X: =680
+            Y: =85
+            Width: =32
+            Height: =32
+            PaddingTop: =8
+            PaddingBottom: =8
+            PaddingLeft: =8
+            PaddingRight: =8
+            Color: =clrBody
+            BorderColor: =clrBorder
+            BorderThickness: =1
+            OnSelect: |-
+              =With(
+                  {w: DateAdd(locWeekStart, 7, TimePeriods.Days)},
+                  UpdateContext({locWeekStart: w});
+                  ClearCollect(colWeekAtt, Filter(WFH_Attendance, DayKey >= Value(Text(w, "yyyymmdd")) && DayKey <= Value(Text(DateAdd(w, 4, TimePeriods.Days), "yyyymmdd"))))
+              )
+      - txtSearchWk:
+          Control: Classic/TextInput@2.3.2
+          Properties:
+            Default: =""
+            HintText: ="Search employee"
+            AccessibleLabel: ="Search employee"
+            X: =1102
+            Y: =82
+            Width: =240
+            Height: =38
+            PaddingLeft: =12
+            Font: =Font.'Segoe UI'
+            Size: =szSmall
+            BorderColor: =clrBorderStrong
+            BorderThickness: =1
+            RadiusTopLeft: =8
+            RadiusTopRight: =8
+            RadiusBottomLeft: =8
+            RadiusBottomRight: =8
+            DelayOutput: =true
+
+      # ------------------------------------------------------------ KPI tiles
+      - galWeekKpis:
+          Control: Gallery@2.15.0
+          Variant: Horizontal
+          Properties:
+            Items: |-
+              =With(
+                  {days: Filter(galWeekHead.AllItems, IsBlank(Hol))},
+                  With(
+                      {
+                          busy: First(Sort(days, Occ, SortOrder.Descending)),
+                          quiet: First(Sort(days, Occ, SortOrder.Ascending)),
+                          cap: Max(CountRows(days) * CountRows(colSeats), 1)
+                      },
+                      Table(
+                          {Label: "Avg. seat occupancy", Big: Text(Sum(days, Occ) / cap, "0%"), Sub: "", Fg: clrInk},
+                          {Label: "Busiest day", Big: If(IsBlank(busy), "–", Text(busy.D, "ddd")), Sub: If(IsBlank(busy), "", busy.Occ & " / " & CountRows(colSeats) & " seats"), Fg: clrInk},
+                          {Label: "Quietest day", Big: If(IsBlank(quiet), "–", Text(quiet.D, "ddd")), Sub: If(IsBlank(quiet), "", quiet.Occ & " / " & CountRows(colSeats) & " seats"), Fg: clrInk},
+                          {Label: "Statuses missing", Big: Text(Max(0, CountRows(colEmployees) * CountRows(days) - CountRows(colWeekAtt))), Sub: "entries", Fg: clrAlert}
+                      )
+                  )
+              )
+            X: =18
+            Y: =130
+            Width: =1330
+            Height: =82
+            TemplatePadding: =6
+            TemplateSize: =(Self.Width - 5 * Self.TemplatePadding) / 4
+            ShowScrollbar: =false
+            BorderThickness: =0
+          Children:
+            - btnKpiCard_Wk:
+                Control: Classic/Button@2.2.0
+                Properties:
+                  Text: =""
+                  Width: =Parent.TemplateWidth
+                  Height: =Parent.TemplateHeight
+                  Fill: =Color.White
+                  DisabledFill: =Color.White
+                  BorderColor: =clrBorder
+                  DisabledBorderColor: =clrBorder
+                  BorderThickness: =1
+                  RadiusTopLeft: =12
+                  RadiusTopRight: =12
+                  RadiusBottomLeft: =12
+                  RadiusBottomRight: =12
+                  DisplayMode: =DisplayMode.View
+                  TabIndex: =-1
+            - lblKpiLabel_Wk:
+                Control: Label@2.5.1
+                Properties:
+                  Text: =ThisItem.Label
+                  X: =16
+                  Y: =10
+                  Width: =Parent.TemplateWidth - 32
+                  Height: =22
+                  Font: =Font.'Segoe UI'
+                  Size: =szCaption
+                  Color: =clrMuted
+            - lblKpiValue_Wk:
+                Control: Label@2.5.1
+                Properties:
+                  Text: =ThisItem.Big
+                  X: =16
+                  Y: =34
+                  Width: =120
+                  Height: =36
+                  Font: =Font.'Segoe UI'
+                  FontWeight: =FontWeight.Semibold
+                  Size: =szKpi
+                  Color: =ThisItem.Fg
+            - lblKpiSub_Wk:
+                Control: Label@2.5.1
+                Properties:
+                  Text: =ThisItem.Sub
+                  X: =136
+                  Y: =40
+                  Width: =Parent.TemplateWidth - 152
+                  Height: =28
+                  Align: =Align.Right
+                  Font: =Font.'Segoe UI'
+                  Size: =szBody
+                  Color: =clrMuted
+
+      # ------------------------------------------------------------ team x week matrix
+      - conWeekTable:
+          Control: GroupContainer@1.3.0
+          Variant: ManualLayout
+          Properties:
+            X: =24
+            Y: =220
+            Width: =1318
+            Height: =528
+            Fill: =Color.White
+            BorderColor: =clrBorder
+            BorderThickness: =1
+            RadiusTopLeft: =12
+            RadiusTopRight: =12
+            RadiusBottomLeft: =12
+            RadiusBottomRight: =12
+            DropShadow: =DropShadow.None
+          Children:
+            - rectWeekHeadBg:
+                Control: Rectangle@2.3.0
+                Properties:
+                  Width: =Parent.Width
+                  Height: =56
+                  Fill: =ColorValue("#FAFBFC")
+            - rectWeekHeadLine:
+                Control: Rectangle@2.3.0
+                Properties:
+                  Y: =56
+                  Width: =Parent.Width
+                  Height: =1
+                  Fill: =clrBorder
+            - lblEmpHead:
+                Control: Label@2.5.1
+                Properties:
+                  Text: ="EMPLOYEE · " & CountRows(galWeekRows.AllItems)
+                  X: =16
+                  Width: =260
+                  Height: =56
+                  Font: =Font.'Segoe UI'
+                  FontWeight: =FontWeight.Semibold
+                  Size: =szCaption
+                  Color: =clrMuted
+            - galWeekHead:
+                Control: Gallery@2.15.0
+                Variant: Horizontal
+                Properties:
+                  Items: |-
+                    =ForAll(
+                        Sequence(5, 0) As n,
+                        With(
+                            {d: DateAdd(locWeekStart, n.Value, TimePeriods.Days)},
+                            With(
+                                {k: Value(Text(d, "yyyymmdd"))},
+                                {
+                                    D: d,
+                                    K: k,
+                                    Hol: LookUp(colHolidays, DayKey = k).Title,
+                                    Occ: CountRows(Filter(colWeekAtt, DayKey = k && Status.Value = "Office"))
+                                }
+                            )
+                        )
+                    )
+                  X: =292
+                  Y: =0
+                  Width: =866
+                  Height: =56
+                  TemplatePadding: =4
+                  TemplateSize: =(Self.Width - 6 * Self.TemplatePadding) / 5
+                  ShowScrollbar: =false
+                  BorderThickness: =0
+                Children:
+                  - lblHeadDay:
+                      Control: Label@2.5.1
+                      Properties:
+                        Text: =Text(ThisItem.D, "ddd d") & If(IsBlank(ThisItem.Hol), "", " · Holiday")
+                        X: =4
+                        Y: =4
+                        Width: =Parent.TemplateWidth - 8
+                        Height: =22
+                        Font: =Font.'Segoe UI'
+                        FontWeight: =FontWeight.Semibold
+                        Size: =szCaption
+                        Color: =clrInk
+                  - rectHeadTrack:
+                      Control: Rectangle@2.3.0
+                      Properties:
+                        X: =4
+                        Y: =34
+                        Width: =Parent.TemplateWidth - 60
+                        Height: =6
+                        Fill: =clrTrack
+                  - rectHeadFill:
+                      Control: Rectangle@2.3.0
+                      Properties:
+                        X: =4
+                        Y: =34
+                        Width: =(Parent.TemplateWidth - 60) * Min(1, ThisItem.Occ / Max(CountRows(colSeats), 1))
+                        Height: =6
+                        Fill: =clrPrimary
+                  - lblHeadOcc:
+                      Control: Label@2.5.1
+                      Properties:
+                        Text: =ThisItem.Occ & "/" & CountRows(colSeats)
+                        X: =Parent.TemplateWidth - 52
+                        Y: =24
+                        Width: =48
+                        Height: =26
+                        Align: =Align.Right
+                        Font: =Font.'Segoe UI'
+                        Size: =szCaption
+                        Color: =clrMuted
+            - lblSumHead:
+                Control: Label@2.5.1
+                Properties:
+                  Text: ="OFFICE · REMOTE · LEAVE"
+                  X: =1166
+                  Width: =140
+                  Height: =56
+                  Font: =Font.'Segoe UI'
+                  FontWeight: =FontWeight.Semibold
+                  Size: =8
+                  Color: =clrMuted
+            - galWeekRows:
+                Control: Gallery@2.15.0
+                Variant: Vertical
+                Properties:
+                  Items: =Sort(Filter(colEmployees, IsBlank(txtSearchWk.Text) || txtSearchWk.Text in Title), Title)
+                  X: =0
+                  Y: =57
+                  Width: =1318
+                  Height: =469
+                  TemplateSize: =46
+                  TemplatePadding: =0
+                  BorderThickness: =0
+                Children:
+                  - btnRowInit:
+                      Control: Classic/Button@2.2.0
+                      Properties:
+                        Text: =ThisItem.Initials
+                        X: =16
+                        Y: =9
+                        Width: =28
+                        Height: =28
+                        Fill: =ColorValue("#E9EDF3")
+                        DisabledFill: =ColorValue("#E9EDF3")
+                        Color: =clrBody
+                        DisabledColor: =clrBody
+                        BorderThickness: =0
+                        RadiusTopLeft: =14
+                        RadiusTopRight: =14
+                        RadiusBottomLeft: =14
+                        RadiusBottomRight: =14
+                        Font: =Font.'Segoe UI'
+                        FontWeight: =FontWeight.Semibold
+                        Size: =7.5
+                        DisplayMode: =DisplayMode.View
+                        TabIndex: =-1
+                  - imgRow:
+                      Control: Image@2.2.3
+                      Properties:
+                        Image: =ThisItem.Photo
+                        Visible: =!IsBlank(ThisItem.Photo)
+                        X: =16
+                        Y: =9
+                        Width: =28
+                        Height: =28
+                        ImagePosition: =ImagePosition.Fill
+                        RadiusTopLeft: =14
+                        RadiusTopRight: =14
+                        RadiusBottomLeft: =14
+                        RadiusBottomRight: =14
+                  - lblRowName:
+                      Control: Label@2.5.1
+                      Properties:
+                        Text: =ThisItem.Title
+                        X: =54
+                        Y: =4
+                        Width: =232
+                        Height: =20
+                        Font: =Font.'Segoe UI'
+                        FontWeight: =FontWeight.Semibold
+                        Size: =szSmall
+                        Color: =clrInk
+                  - lblRowRole:
+                      Control: Label@2.5.1
+                      Properties:
+                        Text: =ThisItem.Designation
+                        X: =54
+                        Y: =23
+                        Width: =232
+                        Height: =18
+                        Font: =Font.'Segoe UI'
+                        Size: =8
+                        Color: =clrMuted
+                  - galWeekCells:
+                      Control: Gallery@2.15.0
+                      Variant: Horizontal
+                      Properties:
+                        Items: |-
+                          =ForAll(
+                              galWeekHead.AllItems As wd,
+                              With(
+                                  {r: LookUp(colWeekAtt, EmployeeEmail = ThisItem.EmailKey && DayKey = wd.K)},
+                                  {
+                                      St: If(!IsBlank(wd.Hol), "Holiday", Coalesce(r.Status.Value, "Not set")),
+                                      Seat: r.Seat.Value
+                                  }
+                              )
+                          )
+                        X: =292
+                        Y: =0
+                        Width: =866
+                        Height: =46
+                        TemplatePadding: =4
+                        TemplateSize: =(Self.Width - 6 * Self.TemplatePadding) / 5
+                        ShowScrollbar: =false
+                        BorderThickness: =0
+                      Children:
+                        - btnWeekChip:
+                            Control: Classic/Button@2.2.0
+                            Properties:
+                              Text: =If(ThisItem.St = "Office" && !IsBlank(ThisItem.Seat), "Office · " & ThisItem.Seat, ThisItem.St)
+                              Y: =4
+                              Width: =Parent.TemplateWidth
+                              Height: =30
+                              Fill: =LookUp(tblStatus, Status = ThisItem.St).Bg
+                              DisabledFill: =LookUp(tblStatus, Status = ThisItem.St).Bg
+                              Color: =LookUp(tblStatus, Status = ThisItem.St).Fg
+                              DisabledColor: =LookUp(tblStatus, Status = ThisItem.St).Fg
+                              BorderColor: =If(ThisItem.St = "Not set", ColorValue("#F4B8B2"), LookUp(tblStatus, Status = ThisItem.St).Bg)
+                              DisabledBorderColor: =If(ThisItem.St = "Not set", ColorValue("#F4B8B2"), LookUp(tblStatus, Status = ThisItem.St).Bg)
+                              BorderStyle: =If(ThisItem.St = "Not set", BorderStyle.Dashed, BorderStyle.Solid)
+                              BorderThickness: =1
+                              RadiusTopLeft: =6
+                              RadiusTopRight: =6
+                              RadiusBottomLeft: =6
+                              RadiusBottomRight: =6
+                              Font: =Font.'Segoe UI'
+                              FontWeight: =FontWeight.Semibold
+                              Size: =szCaption
+                              DisplayMode: =DisplayMode.View
+                              TabIndex: =-1
+                  - lblRowSum:
+                      Control: Label@2.5.1
+                      Properties:
+                        Text: |-
+                          =With(
+                              {mine: Filter(colWeekAtt, EmployeeEmail = ThisItem.EmailKey)},
+                              CountRows(Filter(mine, Status.Value = "Office")) & "  ·  " &
+                              CountRows(Filter(mine, Status.Value = "Remote")) & "  ·  " &
+                              CountRows(Filter(mine, Status.Value = "Leave"))
+                          )
+                        X: =1166
+                        Width: =140
+                        Height: =46
+                        Font: =Font.'Segoe UI'
+                        Size: =szSmall
+                        Color: =clrBody
+                  - rectRowLine:
+                      Control: Rectangle@2.3.0
+                      Properties:
+                        Y: =45
+                        Width: =Parent.TemplateWidth
+                        Height: =1
+                        Fill: =ColorValue("#F2F4F7")

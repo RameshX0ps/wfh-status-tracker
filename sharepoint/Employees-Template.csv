@@ -1,0 +1,3 @@
+EmployeeID,Name,Email,Designation,Team,ManagerEmail,AppRole,DefaultSeat
+EMP001,Your Name,your.name@yourcompany.com,Senior Production Support Engineer,Production Support,manager@yourcompany.com,Employee,S-04
+EMP002,Manager Name,manager@yourcompany.com,Production IT Manager,Production Support,,Admin,

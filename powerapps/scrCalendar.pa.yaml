@@ -1,0 +1,1539 @@
+# =====================================================================
+#  scrCalendar – Employee "My calendar" + Book-a-day dialog (boards 01, 02)
+#  Tablet layout 1366 x 768. Paste in Power Apps Studio: Tree view >
+#  right-click > "Paste" (or Ctrl+V) after copying this whole file.
+# =====================================================================
+Screens:
+  scrCalendar:
+    Properties:
+      Fill: =clrCanvas
+      OnVisible: |-
+        =If(
+            IsBlank(locMonthStart),
+            With(
+                {m: Date(Year(Today()), Month(Today()), 1)},
+                UpdateContext({
+                    locMonthStart: m,
+                    locWeeks: RoundUp((Weekday(m, StartOfWeek.Monday) - 1 + Day(DateAdd(DateAdd(m, 1, TimePeriods.Months), -1, TimePeriods.Days))) / 7, 0),
+                    locShowBooking: false
+                })
+            )
+        );
+        ClearCollect(colMyAtt, Filter(WFH_Attendance, EmployeeEmail = gMyEmail && DayKey >= Value(Text(DateAdd(Today(), -6, TimePeriods.Months), "yyyymmdd"))));
+        ClearCollect(colTodayAtt, Filter(WFH_Attendance, DayKey = gTodayKey))
+    Children:
+      # ------------------------------------------------------------ header
+      - hdrBar_Cal:
+          Control: Rectangle@2.3.0
+          Properties:
+            Fill: =Color.White
+            Width: =Parent.Width
+            Height: =64
+      - hdrLine_Cal:
+          Control: Rectangle@2.3.0
+          Properties:
+            Fill: =clrBorder
+            Y: =63
+            Width: =Parent.Width
+            Height: =1
+      - hdrLogo_Cal:
+          Control: Classic/Button@2.2.0
+          Properties:
+            Text: ="W"
+            X: =24
+            Y: =16
+            Width: =32
+            Height: =32
+            Fill: =clrPrimary
+            Color: =Color.White
+            DisabledFill: =clrPrimary
+            DisabledColor: =Color.White
+            BorderThickness: =0
+            RadiusTopLeft: =8
+            RadiusTopRight: =8
+            RadiusBottomLeft: =8
+            RadiusBottomRight: =8
+            Font: =Font.'Segoe UI'
+            FontWeight: =FontWeight.Bold
+            Size: =szBody
+            DisplayMode: =DisplayMode.View
+            TabIndex: =-1
+      - hdrApp_Cal:
+          Control: Label@2.5.1
+          Properties:
+            Text: ="WFH Status Tracker"
+            X: =66
+            Y: =12
+            Width: =200
+            Height: =22
+            Font: =Font.'Segoe UI'
+            FontWeight: =FontWeight.Semibold
+            Size: =szH2
+            Color: =clrInk
+      - hdrTeam_Cal:
+          Control: Label@2.5.1
+          Properties:
+            Text: ="Production IT"
+            X: =66
+            Y: =33
+            Width: =200
+            Height: =18
+            Font: =Font.'Segoe UI'
+            Size: =szCaption
+            Color: =clrMuted
+      - hdrNavCal_Cal:
+          Control: Classic/Button@2.2.0
+          Properties:
+            Text: ="My calendar"
+            X: =290
+            Y: =0
+            Width: =120
+            Height: =62
+            Fill: =Color.Transparent
+            HoverFill: =clrPrimaryTint
+            PressedFill: =clrPrimaryTint
+            Color: =clrPrimary
+            HoverColor: =clrPrimary
+            BorderThickness: =0
+            RadiusTopLeft: =0
+            RadiusTopRight: =0
+            RadiusBottomLeft: =0
+            RadiusBottomRight: =0
+            Font: =Font.'Segoe UI'
+            FontWeight: =FontWeight.Semibold
+            Size: =szBody
+            OnSelect: =Navigate(scrCalendar, ScreenTransition.None)
+      - hdrNavCalLine_Cal:
+          Control: Rectangle@2.3.0
+          Properties:
+            Fill: =clrPrimary
+            X: =290
+            Y: =61
+            Width: =120
+            Height: =3
+      - hdrNavAdmin_Cal:
+          Control: Classic/Button@2.2.0
+          Properties:
+            Text: ="Admin"
+            X: =414
+            Y: =0
+            Width: =90
+            Height: =62
+            Visible: =gIsAdmin
+            Fill: =Color.Transparent
+            HoverFill: =clrPrimaryTint
+            PressedFill: =clrPrimaryTint
+            Color: =clrMuted
+            HoverColor: =clrPrimary
+            BorderThickness: =0
+            RadiusTopLeft: =0
+            RadiusTopRight: =0
+            RadiusBottomLeft: =0
+            RadiusBottomRight: =0
+            Font: =Font.'Segoe UI'
+            Size: =szBody
+            OnSelect: =Navigate(scrAdminDaily, ScreenTransition.None)
+      - hdrName_Cal:
+          Control: Label@2.5.1
+          Properties:
+            Text: =gMe.Title
+            X: =880
+            Y: =11
+            Width: =400
+            Height: =22
+            Align: =Align.Right
+            Font: =Font.'Segoe UI'
+            FontWeight: =FontWeight.Semibold
+            Size: =szBody
+            Color: =clrInk
+      - hdrRole_Cal:
+          Control: Label@2.5.1
+          Properties:
+            Text: =gMe.Designation
+            X: =880
+            Y: =32
+            Width: =400
+            Height: =20
+            Align: =Align.Right
+            Font: =Font.'Segoe UI'
+            Size: =szCaption
+            Color: =clrMuted
+      - hdrInitials_Cal:
+          Control: Classic/Button@2.2.0
+          Properties:
+            Text: =gMe.Initials
+            X: =1294
+            Y: =12
+            Width: =40
+            Height: =40
+            Fill: =ColorValue("#E0EAFF")
+            DisabledFill: =ColorValue("#E0EAFF")
+            Color: =clrPrimaryDark
+            DisabledColor: =clrPrimaryDark
+            BorderThickness: =0
+            RadiusTopLeft: =20
+            RadiusTopRight: =20
+            RadiusBottomLeft: =20
+            RadiusBottomRight: =20
+            Font: =Font.'Segoe UI'
+            FontWeight: =FontWeight.Semibold
+            Size: =szSmall
+            DisplayMode: =DisplayMode.View
+            TabIndex: =-1
+      - hdrPhoto_Cal:
+          Control: Image@2.2.3
+          Properties:
+            Image: =gMe.Photo
+            Visible: =!IsBlank(gMe.Photo)
+            X: =1294
+            Y: =12
+            Width: =40
+            Height: =40
+            ImagePosition: =ImagePosition.Fill
+            RadiusTopLeft: =20
+            RadiusTopRight: =20
+            RadiusBottomLeft: =20
+            RadiusBottomRight: =20
+            AccessibleLabel: ="Photo of " & gMe.Title
+
+      # ------------------------------------------------------------ calendar card
+      - conCalCard:
+          Control: GroupContainer@1.3.0
+          Variant: ManualLayout
+          Properties:
+            X: =24
+            Y: =84
+            Width: =982
+            Height: =664
+            Fill: =Color.White
+            BorderColor: =clrBorder
+            BorderThickness: =1
+            RadiusTopLeft: =12
+            RadiusTopRight: =12
+            RadiusBottomLeft: =12
+            RadiusBottomRight: =12
+            DropShadow: =DropShadow.None
+      - lblMonth:
+          Control: Label@2.5.1
+          Properties:
+            Text: =Text(locMonthStart, "mmmm yyyy")
+            X: =44
+            Y: =100
+            Width: =220
+            Height: =36
+            Font: =Font.'Segoe UI'
+            FontWeight: =FontWeight.Semibold
+            Size: =szTitle
+            Color: =clrInk
+      - icoPrevMonth:
+          Control: Classic/Icon@2.5.0
+          Properties:
+            Icon: =Icon.ChevronLeft
+            AccessibleLabel: ="Previous month"
+            X: =268
+            Y: =102
+            Width: =32
+            Height: =32
+            PaddingTop: =8
+            PaddingBottom: =8
+            PaddingLeft: =8
+            PaddingRight: =8
+            Color: =clrBody
+            BorderColor: =clrBorder
+            BorderThickness: =1
+            OnSelect: |-
+              =With(
+                  {m: DateAdd(locMonthStart, -1, TimePeriods.Months)},
+                  UpdateContext({
+                      locMonthStart: m,
+                      locWeeks: RoundUp((Weekday(m, StartOfWeek.Monday) - 1 + Day(DateAdd(DateAdd(m, 1, TimePeriods.Months), -1, TimePeriods.Days))) / 7, 0)
+                  })
+              )
+      - icoNextMonth:
+          Control: Classic/Icon@2.5.0
+          Properties:
+            Icon: =Icon.ChevronRight
+            AccessibleLabel: ="Next month"
+            X: =304
+            Y: =102
+            Width: =32
+            Height: =32
+            PaddingTop: =8
+            PaddingBottom: =8
+            PaddingLeft: =8
+            PaddingRight: =8
+            Color: =clrBody
+            BorderColor: =clrBorder
+            BorderThickness: =1
+            OnSelect: |-
+              =With(
+                  {m: DateAdd(locMonthStart, 1, TimePeriods.Months)},
+                  UpdateContext({
+                      locMonthStart: m,
+                      locWeeks: RoundUp((Weekday(m, StartOfWeek.Monday) - 1 + Day(DateAdd(DateAdd(m, 1, TimePeriods.Months), -1, TimePeriods.Days))) / 7, 0)
+                  })
+              )
+      - btnToday:
+          Control: Classic/Button@2.2.0
+          Properties:
+            Text: ="Today"
+            X: =346
+            Y: =102
+            Width: =70
+            Height: =32
+            Fill: =Color.White
+            HoverFill: =clrSoft
+            PressedFill: =clrTrack
+            Color: =clrBody
+            HoverColor: =clrInk
+            BorderColor: =clrBorder
+            HoverBorderColor: =clrBorderStrong
+            BorderThickness: =1
+            RadiusTopLeft: =8
+            RadiusTopRight: =8
+            RadiusBottomLeft: =8
+            RadiusBottomRight: =8
+            Font: =Font.'Segoe UI'
+            Size: =szSmall
+            OnSelect: |-
+              =With(
+                  {m: Date(Year(Today()), Month(Today()), 1)},
+                  UpdateContext({
+                      locMonthStart: m,
+                      locWeeks: RoundUp((Weekday(m, StartOfWeek.Monday) - 1 + Day(DateAdd(DateAdd(m, 1, TimePeriods.Months), -1, TimePeriods.Days))) / 7, 0)
+                  })
+              )
+      - galLegend:
+          Control: Gallery@2.15.0
+          Variant: Horizontal
+          Properties:
+            Items: =FirstN(tblStatus, 4)
+            X: =520
+            Y: =104
+            Width: =340
+            Height: =28
+            TemplateSize: =82
+            TemplatePadding: =0
+            ShowScrollbar: =false
+            BorderThickness: =0
+          Children:
+            - btnLegendDot:
+                Control: Classic/Button@2.2.0
+                Properties:
+                  Text: =""
+                  X: =0
+                  Y: =9
+                  Width: =10
+                  Height: =10
+                  Fill: =ThisItem.Ring
+                  DisabledFill: =ThisItem.Ring
+                  BorderThickness: =0
+                  RadiusTopLeft: =3
+                  RadiusTopRight: =3
+                  RadiusBottomLeft: =3
+                  RadiusBottomRight: =3
+                  DisplayMode: =DisplayMode.View
+                  TabIndex: =-1
+            - lblLegendText:
+                Control: Label@2.5.1
+                Properties:
+                  Text: =ThisItem.Status
+                  X: =14
+                  Y: =0
+                  Width: =66
+                  Height: =28
+                  Font: =Font.'Segoe UI'
+                  Size: =szCaption
+                  Color: =clrMuted
+      - btnSetStatus:
+          Control: Classic/Button@2.2.0
+          Properties:
+            Text: ="+  Set status"
+            X: =866
+            Y: =100
+            Width: =124
+            Height: =36
+            Fill: =clrPrimary
+            HoverFill: =clrPrimaryDark
+            PressedFill: =clrPrimaryDark
+            Color: =Color.White
+            HoverColor: =Color.White
+            BorderThickness: =0
+            RadiusTopLeft: =8
+            RadiusTopRight: =8
+            RadiusBottomLeft: =8
+            RadiusBottomRight: =8
+            Font: =Font.'Segoe UI'
+            FontWeight: =FontWeight.Semibold
+            Size: =szSmall
+            OnSelect: |-
+              =With(
+                  {d: If(Weekday(Today(), StartOfWeek.Monday) > 5, DateAdd(Today(), 8 - Weekday(Today(), StartOfWeek.Monday), TimePeriods.Days), Today())},
+                  With(
+                      {rec: LookUp(colMyAtt, DayKey = Value(Text(d, "yyyymmdd")))},
+                      UpdateContext({
+                          locBookDate: d,
+                          locBookEnd: d,
+                          locRange: false,
+                          locBookStatus: Coalesce(rec.Status.Value, "Office"),
+                          locBookSeat: If(IsBlank(rec.Seat.Value), LookUp(colSeats, ID = gMe.DefaultSeat.Id), LookUp(colSeats, ID = rec.Seat.Id)),
+                          locBookNote: rec.Notes,
+                          locShowBooking: true
+                      });
+                      ClearCollect(colRangeAtt, Filter(WFH_Attendance, DayKey = Value(Text(d, "yyyymmdd"))))
+                  )
+              )
+      - galWeekdayNames:
+          Control: Gallery@2.15.0
+          Variant: Horizontal
+          Properties:
+            Items: =["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
+            X: =40
+            Y: =146
+            Width: =950
+            Height: =22
+            TemplateSize: =(Self.Width - 3 * 8) / 7
+            TemplatePadding: =3
+            ShowScrollbar: =false
+            BorderThickness: =0
+          Children:
+            - lblWeekdayName:
+                Control: Label@2.5.1
+                Properties:
+                  Text: =Upper(ThisItem.Value)
+                  X: =6
+                  Width: =Parent.TemplateWidth - 6
+                  Height: =Parent.TemplateHeight
+                  Font: =Font.'Segoe UI'
+                  FontWeight: =FontWeight.Semibold
+                  Size: =szCaption
+                  Color: =clrMuted
+
+      # Month grid: one item per day, Monday-first, whole weeks
+      - galCal:
+          Control: Gallery@2.15.0
+          Variant: Vertical
+          Properties:
+            Items: |-
+              =With(
+                  {gridStart: DateAdd(locMonthStart, 1 - Weekday(locMonthStart, StartOfWeek.Monday), TimePeriods.Days)},
+                  ForAll(
+                      Sequence(locWeeks * 7, 0) As n,
+                      With(
+                          {d: DateAdd(gridStart, n.Value, TimePeriods.Days)},
+                          With(
+                              {k: Value(Text(d, "yyyymmdd"))},
+                              With(
+                                  {rec: LookUp(colMyAtt, DayKey = k), hol: LookUp(colHolidays, DayKey = k)},
+                                  {
+                                      CellDate: d,
+                                      DayKey: k,
+                                      InMonth: Month(d) = Month(locMonthStart),
+                                      IsWeekend: Weekday(d, StartOfWeek.Monday) > 5,
+                                      IsToday: k = gTodayKey,
+                                      IsPast: k < gTodayKey,
+                                      Holiday: hol.Title,
+                                      Status: rec.Status.Value,
+                                      SeatCode: rec.Seat.Value,
+                                      SeatId: rec.Seat.Id,
+                                      Note: rec.Notes
+                                  }
+                              )
+                          )
+                      )
+                  )
+              )
+            X: =40
+            Y: =170
+            Width: =950
+            Height: =566
+            WrapCount: =7
+            TemplatePadding: =3
+            TemplateSize: =(Self.Height - Self.TemplatePadding * (locWeeks + 1)) / Max(locWeeks, 1)
+            ShowScrollbar: =false
+            BorderThickness: =0
+            OnSelect: |-
+              =If(
+                  ThisItem.InMonth && !ThisItem.IsWeekend && IsBlank(ThisItem.Holiday),
+                  If(
+                      ThisItem.IsPast && !gIsAdmin,
+                      Notify("Past days can't be changed. Please contact your admin.", NotificationType.Information),
+                      ThisItem.CellDate > DateAdd(Today(), gBookingWindow, TimePeriods.Days),
+                      Notify("You can set your status up to " & gBookingWindow & " days ahead.", NotificationType.Information),
+                      UpdateContext({
+                          locBookDate: ThisItem.CellDate,
+                          locBookEnd: ThisItem.CellDate,
+                          locRange: false,
+                          locBookStatus: Coalesce(ThisItem.Status, "Office"),
+                          locBookSeat: If(IsBlank(ThisItem.SeatId), LookUp(colSeats, ID = gMe.DefaultSeat.Id), LookUp(colSeats, ID = ThisItem.SeatId)),
+                          locBookNote: ThisItem.Note,
+                          locShowBooking: true
+                      });
+                      ClearCollect(colRangeAtt, Filter(WFH_Attendance, DayKey = ThisItem.DayKey))
+                  )
+              )
+          Children:
+            - btnCellBg:
+                Control: Classic/Button@2.2.0
+                Properties:
+                  Text: =""
+                  AccessibleLabel: =Text(ThisItem.CellDate, "dddd d mmmm") & ", " & Coalesce(ThisItem.Holiday, ThisItem.Status, "not set")
+                  X: =0
+                  Y: =0
+                  Width: =Parent.TemplateWidth
+                  Height: =Parent.TemplateHeight
+                  Fill: =If(!ThisItem.InMonth || ThisItem.IsWeekend, clrSoft, Color.White)
+                  HoverFill: =If(!ThisItem.InMonth || ThisItem.IsWeekend, clrSoft, clrPrimaryTint)
+                  PressedFill: =clrPrimaryTint
+                  BorderColor: =If(ThisItem.IsToday, clrPrimary, clrBorder)
+                  HoverBorderColor: =If(ThisItem.IsToday, clrPrimary, clrBorderStrong)
+                  BorderThickness: =If(ThisItem.IsToday, 2, 1)
+                  RadiusTopLeft: =8
+                  RadiusTopRight: =8
+                  RadiusBottomLeft: =8
+                  RadiusBottomRight: =8
+                  OnSelect: =Select(Parent)
+            - lblDayNum:
+                Control: Label@2.5.1
+                Properties:
+                  Text: =Day(ThisItem.CellDate)
+                  X: =8
+                  Y: =6
+                  Width: =28
+                  Height: =20
+                  Align: =Align.Center
+                  Fill: =If(ThisItem.IsToday, clrPrimary, Color.Transparent)
+                  Color: =If(ThisItem.IsToday, Color.White, !ThisItem.InMonth, ColorValue("#98A2B3"), ThisItem.IsWeekend, ColorValue("#667085"), clrInk)
+                  Font: =Font.'Segoe UI'
+                  FontWeight: =If(ThisItem.IsToday, FontWeight.Bold, FontWeight.Semibold)
+                  Size: =szSmall
+                  OnSelect: =Select(Parent)
+            - btnStatusChip:
+                Control: Classic/Button@2.2.0
+                Properties:
+                  Text: =Coalesce(ThisItem.Holiday, ThisItem.Status)
+                  Visible: =ThisItem.InMonth && (!IsBlank(ThisItem.Holiday) || !IsBlank(ThisItem.Status))
+                  X: =6
+                  Y: =30
+                  Width: =Parent.TemplateWidth - 12
+                  Height: =24
+                  Align: =Align.Left
+                  PaddingLeft: =8
+                  Fill: =LookUp(tblStatus, Status = If(IsBlank(ThisItem.Holiday), ThisItem.Status, "Holiday")).Bg
+                  HoverFill: =LookUp(tblStatus, Status = If(IsBlank(ThisItem.Holiday), ThisItem.Status, "Holiday")).Bg
+                  PressedFill: =LookUp(tblStatus, Status = If(IsBlank(ThisItem.Holiday), ThisItem.Status, "Holiday")).Bg
+                  Color: =LookUp(tblStatus, Status = If(IsBlank(ThisItem.Holiday), ThisItem.Status, "Holiday")).Fg
+                  HoverColor: =LookUp(tblStatus, Status = If(IsBlank(ThisItem.Holiday), ThisItem.Status, "Holiday")).Fg
+                  BorderThickness: =0
+                  RadiusTopLeft: =6
+                  RadiusTopRight: =6
+                  RadiusBottomLeft: =6
+                  RadiusBottomRight: =6
+                  Font: =Font.'Segoe UI'
+                  FontWeight: =FontWeight.Semibold
+                  Size: =szCaption
+                  OnSelect: =Select(Parent)
+            - lblSeatCode:
+                Control: Label@2.5.1
+                Properties:
+                  Text: ="Seat " & ThisItem.SeatCode
+                  Visible: =ThisItem.InMonth && ThisItem.Status = "Office" && !IsBlank(ThisItem.SeatCode)
+                  X: =8
+                  Y: =56
+                  Width: =Parent.TemplateWidth - 12
+                  Height: =20
+                  Font: =Font.'Segoe UI'
+                  Size: =szCaption
+                  Color: =clrMuted
+                  OnSelect: =Select(Parent)
+
+      # ------------------------------------------------------------ right panel
+      - conToday:
+          Control: GroupContainer@1.3.0
+          Variant: ManualLayout
+          Properties:
+            X: =1026
+            Y: =84
+            Width: =316
+            Height: =100
+            Fill: =Color.White
+            BorderColor: =clrBorder
+            BorderThickness: =1
+            RadiusTopLeft: =12
+            RadiusTopRight: =12
+            RadiusBottomLeft: =12
+            RadiusBottomRight: =12
+            DropShadow: =DropShadow.None
+          Children:
+            - lblTodayCap:
+                Control: Label@2.5.1
+                Properties:
+                  Text: ="TODAY · " & Upper(Text(Today(), "ddd d mmm"))
+                  X: =16
+                  Y: =10
+                  Width: =284
+                  Height: =22
+                  Font: =Font.'Segoe UI'
+                  FontWeight: =FontWeight.Semibold
+                  Size: =szCaption
+                  Color: =clrMuted
+            - btnTodayBadge:
+                Control: Classic/Button@2.2.0
+                Properties:
+                  Text: =Left(Coalesce(LookUp(colMyAtt, DayKey = gTodayKey).Status.Value, "?"), 1)
+                  X: =16
+                  Y: =40
+                  Width: =44
+                  Height: =44
+                  Fill: =Coalesce(LookUp(tblStatus, Status = LookUp(colMyAtt, DayKey = gTodayKey).Status.Value).Bg, clrTrack)
+                  DisabledFill: =Coalesce(LookUp(tblStatus, Status = LookUp(colMyAtt, DayKey = gTodayKey).Status.Value).Bg, clrTrack)
+                  Color: =Coalesce(LookUp(tblStatus, Status = LookUp(colMyAtt, DayKey = gTodayKey).Status.Value).Fg, clrMuted)
+                  DisabledColor: =Coalesce(LookUp(tblStatus, Status = LookUp(colMyAtt, DayKey = gTodayKey).Status.Value).Fg, clrMuted)
+                  BorderThickness: =0
+                  RadiusTopLeft: =10
+                  RadiusTopRight: =10
+                  RadiusBottomLeft: =10
+                  RadiusBottomRight: =10
+                  Font: =Font.'Segoe UI'
+                  FontWeight: =FontWeight.Bold
+                  Size: =szH2
+                  DisplayMode: =DisplayMode.View
+                  TabIndex: =-1
+            - lblTodayStatus:
+                Control: Label@2.5.1
+                Properties:
+                  Text: |-
+                    =With(
+                        {r: LookUp(colMyAtt, DayKey = gTodayKey)},
+                        Switch(
+                            r.Status.Value,
+                            "Office", "In office · Seat " & r.Seat.Value,
+                            "Remote", "Working remotely",
+                            "Leave", "On leave",
+                            "Not set yet"
+                        )
+                    )
+                  X: =72
+                  Y: =40
+                  Width: =228
+                  Height: =24
+                  Font: =Font.'Segoe UI'
+                  FontWeight: =FontWeight.Semibold
+                  Size: =szH2
+                  Color: =clrInk
+            - lblTodaySub:
+                Control: Label@2.5.1
+                Properties:
+                  Text: |-
+                    =With(
+                        {r: LookUp(colMyAtt, DayKey = gTodayKey)},
+                        If(
+                            r.Status.Value = "Office",
+                            With({s: LookUp(colSeats, ID = r.Seat.Id)}, "Row " & s.RowNo & " · " & s.Bay.Value & " bay"),
+                            IsBlank(r),
+                            "Tap today in the calendar to set it",
+                            "Have a good day"
+                        )
+                    )
+                  X: =72
+                  Y: =64
+                  Width: =228
+                  Height: =20
+                  Font: =Font.'Segoe UI'
+                  Size: =szSmall
+                  Color: =clrMuted
+
+      - conSeatsToday:
+          Control: GroupContainer@1.3.0
+          Variant: ManualLayout
+          Properties:
+            X: =1026
+            Y: =198
+            Width: =316
+            Height: =150
+            Fill: =Color.White
+            BorderColor: =clrBorder
+            BorderThickness: =1
+            RadiusTopLeft: =12
+            RadiusTopRight: =12
+            RadiusBottomLeft: =12
+            RadiusBottomRight: =12
+            DropShadow: =DropShadow.None
+          Children:
+            - lblSeatsCap:
+                Control: Label@2.5.1
+                Properties:
+                  Text: ="OFFICE SEATS TODAY"
+                  X: =16
+                  Y: =10
+                  Width: =200
+                  Height: =22
+                  Font: =Font.'Segoe UI'
+                  FontWeight: =FontWeight.Semibold
+                  Size: =szCaption
+                  Color: =clrMuted
+            - lblSeatsFree:
+                Control: Label@2.5.1
+                Properties:
+                  Text: =(CountRows(colSeats) - CountRows(Filter(colTodayAtt, Status.Value = "Office"))) & " free"
+                  X: =200
+                  Y: =10
+                  Width: =100
+                  Height: =22
+                  Align: =Align.Right
+                  Font: =Font.'Segoe UI'
+                  Size: =szSmall
+                  Color: =clrMuted
+            - lblSeatsBooked:
+                Control: Label@2.5.1
+                Properties:
+                  Text: =CountRows(Filter(colTodayAtt, Status.Value = "Office")) & " / " & CountRows(colSeats) & " booked"
+                  X: =16
+                  Y: =34
+                  Width: =284
+                  Height: =34
+                  Font: =Font.'Segoe UI'
+                  FontWeight: =FontWeight.Semibold
+                  Size: =szKpi
+                  Color: =clrInk
+            - rectSeatsTrack:
+                Control: Rectangle@2.3.0
+                Properties:
+                  X: =16
+                  Y: =74
+                  Width: =284
+                  Height: =8
+                  Fill: =clrTrack
+            - rectSeatsFill:
+                Control: Rectangle@2.3.0
+                Properties:
+                  X: =16
+                  Y: =74
+                  Width: =284 * Min(1, CountRows(Filter(colTodayAtt, Status.Value = "Office")) / Max(CountRows(colSeats), 1))
+                  Height: =8
+                  Fill: =clrPrimary
+            - galOfficeToday:
+                Control: Gallery@2.15.0
+                Variant: Horizontal
+                Properties:
+                  Items: =FirstN(Filter(colEmployees, EmailKey in Filter(colTodayAtt, Status.Value = "Office").EmployeeEmail), 7)
+                  X: =16
+                  Y: =96
+                  Width: =230
+                  Height: =32
+                  TemplateSize: =30
+                  TemplatePadding: =1
+                  ShowScrollbar: =false
+                  BorderThickness: =0
+                Children:
+                  - btnOtInitials:
+                      Control: Classic/Button@2.2.0
+                      Properties:
+                        Text: =ThisItem.Initials
+                        Width: =30
+                        Height: =30
+                        Fill: =ColorValue("#E0EAFF")
+                        DisabledFill: =ColorValue("#E0EAFF")
+                        Color: =clrPrimaryDark
+                        DisabledColor: =clrPrimaryDark
+                        BorderColor: =Color.White
+                        BorderThickness: =2
+                        RadiusTopLeft: =15
+                        RadiusTopRight: =15
+                        RadiusBottomLeft: =15
+                        RadiusBottomRight: =15
+                        Font: =Font.'Segoe UI'
+                        FontWeight: =FontWeight.Semibold
+                        Size: =7.5
+                        DisplayMode: =DisplayMode.View
+                        TabIndex: =-1
+                  - imgOt:
+                      Control: Image@2.2.3
+                      Properties:
+                        Image: =ThisItem.Photo
+                        Visible: =!IsBlank(ThisItem.Photo)
+                        Width: =30
+                        Height: =30
+                        ImagePosition: =ImagePosition.Fill
+                        BorderColor: =Color.White
+                        BorderThickness: =2
+                        RadiusTopLeft: =15
+                        RadiusTopRight: =15
+                        RadiusBottomLeft: =15
+                        RadiusBottomRight: =15
+                        Tooltip: =ThisItem.Title
+            - lblOtMore:
+                Control: Label@2.5.1
+                Properties:
+                  Text: =If(CountRows(Filter(colTodayAtt, Status.Value = "Office")) > 7, "+" & (CountRows(Filter(colTodayAtt, Status.Value = "Office")) - 7), "")
+                  X: =250
+                  Y: =96
+                  Width: =50
+                  Height: =32
+                  Align: =Align.Right
+                  Font: =Font.'Segoe UI'
+                  Size: =szSmall
+                  Color: =clrMuted
+
+      - conMyMonth:
+          Control: GroupContainer@1.3.0
+          Variant: ManualLayout
+          Properties:
+            X: =1026
+            Y: =362
+            Width: =316
+            Height: =146
+            Fill: =Color.White
+            BorderColor: =clrBorder
+            BorderThickness: =1
+            RadiusTopLeft: =12
+            RadiusTopRight: =12
+            RadiusBottomLeft: =12
+            RadiusBottomRight: =12
+            DropShadow: =DropShadow.None
+          Children:
+            - lblMonthCap:
+                Control: Label@2.5.1
+                Properties:
+                  Text: ="MY " & Upper(Text(locMonthStart, "mmmm")) & " · " & CountRows(Filter(galCal.AllItems, InMonth && !IsWeekend && IsBlank(Holiday))) & " WORKING DAYS"
+                  X: =16
+                  Y: =10
+                  Width: =284
+                  Height: =22
+                  Font: =Font.'Segoe UI'
+                  FontWeight: =FontWeight.Semibold
+                  Size: =szCaption
+                  Color: =clrMuted
+            - galMonthStats:
+                Control: Gallery@2.15.0
+                Variant: Horizontal
+                Properties:
+                  Items: |-
+                    =With(
+                        {days: Filter(galCal.AllItems, InMonth && !IsWeekend && IsBlank(Holiday))},
+                        Table(
+                            {Label: "Office", N: CountRows(Filter(days, Status = "Office")), Fg: ColorValue("#1E3A8A"), Bar: ColorValue("#2952CC")},
+                            {Label: "Remote", N: CountRows(Filter(days, Status = "Remote")), Fg: ColorValue("#0B5E52"), Bar: ColorValue("#14917E")},
+                            {Label: "Leave", N: CountRows(Filter(days, Status = "Leave")), Fg: ColorValue("#8A3B07"), Bar: ColorValue("#F2A93B")},
+                            {Label: "Not set", N: CountRows(Filter(days, IsBlank(Status))), Fg: clrBody, Bar: clrTrack}
+                        )
+                    )
+                  X: =16
+                  Y: =38
+                  Width: =284
+                  Height: =56
+                  TemplateSize: =71
+                  TemplatePadding: =0
+                  ShowScrollbar: =false
+                  BorderThickness: =0
+                Children:
+                  - lblStatN:
+                      Control: Label@2.5.1
+                      Properties:
+                        Text: =ThisItem.N
+                        Width: =70
+                        Height: =32
+                        Font: =Font.'Segoe UI'
+                        FontWeight: =FontWeight.Semibold
+                        Size: =szKpi
+                        Color: =ThisItem.Fg
+                  - lblStatLabel:
+                      Control: Label@2.5.1
+                      Properties:
+                        Text: =ThisItem.Label
+                        Y: =32
+                        Width: =70
+                        Height: =20
+                        Font: =Font.'Segoe UI'
+                        Size: =szCaption
+                        Color: =clrMuted
+            - rectMixOffice:
+                Control: Rectangle@2.3.0
+                Properties:
+                  X: =16
+                  Y: =112
+                  Width: =284 * LookUp(galMonthStats.AllItems, Label = "Office").N / Max(Sum(galMonthStats.AllItems, N), 1)
+                  Height: =8
+                  Fill: =ColorValue("#2952CC")
+            - rectMixRemote:
+                Control: Rectangle@2.3.0
+                Properties:
+                  X: =rectMixOffice.X + rectMixOffice.Width
+                  Y: =112
+                  Width: =284 * LookUp(galMonthStats.AllItems, Label = "Remote").N / Max(Sum(galMonthStats.AllItems, N), 1)
+                  Height: =8
+                  Fill: =ColorValue("#14917E")
+            - rectMixLeave:
+                Control: Rectangle@2.3.0
+                Properties:
+                  X: =rectMixRemote.X + rectMixRemote.Width
+                  Y: =112
+                  Width: =284 * LookUp(galMonthStats.AllItems, Label = "Leave").N / Max(Sum(galMonthStats.AllItems, N), 1)
+                  Height: =8
+                  Fill: =ColorValue("#F2A93B")
+            - rectMixNotSet:
+                Control: Rectangle@2.3.0
+                Properties:
+                  X: =rectMixLeave.X + rectMixLeave.Width
+                  Y: =112
+                  Width: =Max(0, 300 - (rectMixLeave.X + rectMixLeave.Width))
+                  Height: =8
+                  Fill: =clrTrack
+
+      - conComingUp:
+          Control: GroupContainer@1.3.0
+          Variant: ManualLayout
+          Properties:
+            X: =1026
+            Y: =522
+            Width: =316
+            Height: =226
+            Fill: =Color.White
+            BorderColor: =clrBorder
+            BorderThickness: =1
+            RadiusTopLeft: =12
+            RadiusTopRight: =12
+            RadiusBottomLeft: =12
+            RadiusBottomRight: =12
+            DropShadow: =DropShadow.None
+          Children:
+            - lblComingCap:
+                Control: Label@2.5.1
+                Properties:
+                  Text: ="COMING UP"
+                  X: =16
+                  Y: =10
+                  Width: =284
+                  Height: =22
+                  Font: =Font.'Segoe UI'
+                  FontWeight: =FontWeight.Semibold
+                  Size: =szCaption
+                  Color: =clrMuted
+            - galComingUp:
+                Control: Gallery@2.15.0
+                Variant: Vertical
+                Properties:
+                  Items: |-
+                    =With(
+                        {
+                            lv: First(Sort(Filter(colMyAtt, Status.Value = "Leave" && DayKey >= gTodayKey), DayKey)),
+                            hd: First(Sort(Filter(colHolidays, DayKey >= gTodayKey), DayKey)),
+                            ns: CountRows(Filter(galCal.AllItems, InMonth && !IsWeekend && IsBlank(Holiday) && IsBlank(Status) && !IsPast))
+                        },
+                        Table(
+                            {Pill: If(IsBlank(lv), "–", Text(Day(lv.WorkDate))), Line: If(IsBlank(lv), "No leave planned", "Leave · " & Text(lv.WorkDate, "ddd d mmm")), Kind: "Leave"},
+                            {Pill: If(IsBlank(hd), "–", Text(Day(hd.HolidayDate))), Line: If(IsBlank(hd), "No upcoming holiday", hd.Title & " · " & Text(hd.HolidayDate, "ddd d mmm")), Kind: "Holiday"},
+                            {Pill: Text(ns), Line: "days left this month not set yet", Kind: "Not set"}
+                        )
+                    )
+                  X: =16
+                  Y: =40
+                  Width: =284
+                  Height: =170
+                  TemplateSize: =40
+                  TemplatePadding: =2
+                  ShowScrollbar: =false
+                  BorderThickness: =0
+                Children:
+                  - btnComingPill:
+                      Control: Classic/Button@2.2.0
+                      Properties:
+                        Text: =ThisItem.Pill
+                        Y: =8
+                        Width: =40
+                        Height: =24
+                        Fill: =If(ThisItem.Kind = "Not set", ColorValue("#FEE4E2"), LookUp(tblStatus, Status = ThisItem.Kind).Bg)
+                        DisabledFill: =If(ThisItem.Kind = "Not set", ColorValue("#FEE4E2"), LookUp(tblStatus, Status = ThisItem.Kind).Bg)
+                        Color: =LookUp(tblStatus, Status = ThisItem.Kind).Fg
+                        DisabledColor: =LookUp(tblStatus, Status = ThisItem.Kind).Fg
+                        BorderThickness: =0
+                        RadiusTopLeft: =6
+                        RadiusTopRight: =6
+                        RadiusBottomLeft: =6
+                        RadiusBottomRight: =6
+                        Font: =Font.'Segoe UI'
+                        FontWeight: =FontWeight.Semibold
+                        Size: =szCaption
+                        DisplayMode: =DisplayMode.View
+                        TabIndex: =-1
+                  - lblComingText:
+                      Control: Label@2.5.1
+                      Properties:
+                        Text: =ThisItem.Line
+                        X: =50
+                        Width: =Parent.TemplateWidth - 50
+                        Height: =40
+                        Font: =Font.'Segoe UI'
+                        Size: =szSmall
+                        Color: =clrBody
+
+      # ------------------------------------------------------------ booking dialog (board 02)
+      - rectOverlay:
+          Control: Rectangle@2.3.0
+          Properties:
+            Visible: =locShowBooking
+            Width: =Parent.Width
+            Height: =Parent.Height
+            Fill: =RGBA(16, 24, 40, 0.45)
+      - conDialog:
+          Control: GroupContainer@1.3.0
+          Variant: ManualLayout
+          Properties:
+            Visible: =locShowBooking
+            X: =(Parent.Width - Self.Width) / 2
+            Y: =(Parent.Height - Self.Height) / 2
+            Width: =940
+            Height: =584
+            Fill: =Color.White
+            RadiusTopLeft: =16
+            RadiusTopRight: =16
+            RadiusBottomLeft: =16
+            RadiusBottomRight: =16
+            DropShadow: =DropShadow.Bold
+          Children:
+            - lblDlgTitle:
+                Control: Label@2.5.1
+                Properties:
+                  Text: ="Set my status"
+                  X: =24
+                  Y: =14
+                  Width: =600
+                  Height: =28
+                  Font: =Font.'Segoe UI'
+                  FontWeight: =FontWeight.Semibold
+                  Size: =13.5
+                  Color: =clrInk
+            - lblDlgDate:
+                Control: Label@2.5.1
+                Properties:
+                  Text: =Text(locBookDate, "dddd, d mmmm yyyy") & If(locRange && locBookEnd > locBookDate, "  →  " & Text(locBookEnd, "dddd, d mmmm yyyy"), "")
+                  X: =24
+                  Y: =40
+                  Width: =800
+                  Height: =22
+                  Font: =Font.'Segoe UI'
+                  Size: =szSmall
+                  Color: =clrMuted
+            - icoCloseDlg:
+                Control: Classic/Icon@2.5.0
+                Properties:
+                  Icon: =Icon.Cancel
+                  AccessibleLabel: ="Close"
+                  X: =880
+                  Y: =18
+                  Width: =36
+                  Height: =36
+                  PaddingTop: =10
+                  PaddingBottom: =10
+                  PaddingLeft: =10
+                  PaddingRight: =10
+                  Color: =clrBody
+                  BorderColor: =clrBorder
+                  BorderThickness: =1
+                  OnSelect: |-
+                    =UpdateContext({locShowBooking: false})
+            - rectDlgDivTop:
+                Control: Rectangle@2.3.0
+                Properties:
+                  Y: =72
+                  Width: =940
+                  Height: =1
+                  Fill: =clrBorder
+            - rectDlgSeatPane:
+                Control: Rectangle@2.3.0
+                Properties:
+                  X: =340
+                  Y: =73
+                  Width: =600
+                  Height: =446
+                  Fill: =ColorValue("#FAFBFC")
+            - rectDlgDivMid:
+                Control: Rectangle@2.3.0
+                Properties:
+                  X: =340
+                  Y: =73
+                  Width: =1
+                  Height: =446
+                  Fill: =clrBorder
+
+            # left column: status, dates, note
+            - lblWorkLoc:
+                Control: Label@2.5.1
+                Properties:
+                  Text: ="Work location"
+                  X: =24
+                  Y: =84
+                  Width: =292
+                  Height: =24
+                  Font: =Font.'Segoe UI'
+                  FontWeight: =FontWeight.Semibold
+                  Size: =szSmall
+                  Color: =clrBody
+            - galStatusOptions:
+                Control: Gallery@2.15.0
+                Variant: Vertical
+                Properties:
+                  Items: |-
+                    =Table(
+                        {Status: "Office", Sub: "Pick one of " & CountRows(colSeats) & " seats"},
+                        {Status: "Remote", Sub: "Working from home"},
+                        {Status: "Leave", Sub: "Full day out of office"}
+                    )
+                  X: =24
+                  Y: =112
+                  Width: =292
+                  Height: =180
+                  TemplateSize: =52
+                  TemplatePadding: =4
+                  ShowScrollbar: =false
+                  BorderThickness: =0
+                Children:
+                  - btnStatusOpt:
+                      Control: Classic/Button@2.2.0
+                      Properties:
+                        Text: =ThisItem.Status & "  ·  " & ThisItem.Sub
+                        Width: =Parent.TemplateWidth
+                        Height: =Parent.TemplateHeight
+                        Align: =Align.Left
+                        PaddingLeft: =52
+                        Fill: =If(locBookStatus = ThisItem.Status, clrPrimaryTint, Color.White)
+                        HoverFill: =clrPrimaryTint
+                        PressedFill: =clrPrimaryTint
+                        Color: =If(locBookStatus = ThisItem.Status, clrPrimaryDark, clrInk)
+                        HoverColor: =clrPrimaryDark
+                        BorderColor: =If(locBookStatus = ThisItem.Status, clrPrimary, clrBorderStrong)
+                        HoverBorderColor: =clrPrimary
+                        BorderThickness: =If(locBookStatus = ThisItem.Status, 2, 1)
+                        RadiusTopLeft: =10
+                        RadiusTopRight: =10
+                        RadiusBottomLeft: =10
+                        RadiusBottomRight: =10
+                        Font: =Font.'Segoe UI'
+                        FontWeight: =If(locBookStatus = ThisItem.Status, FontWeight.Semibold, FontWeight.Normal)
+                        Size: =szSmall
+                        OnSelect: |-
+                          =UpdateContext({locBookStatus: ThisItem.Status})
+                  - btnStatusOptIcon:
+                      Control: Classic/Button@2.2.0
+                      Properties:
+                        Text: =Left(ThisItem.Status, 1)
+                        X: =12
+                        Y: =(Parent.TemplateHeight - 30) / 2
+                        Width: =30
+                        Height: =30
+                        Fill: =LookUp(tblStatus, Status = ThisItem.Status).Bg
+                        DisabledFill: =LookUp(tblStatus, Status = ThisItem.Status).Bg
+                        Color: =LookUp(tblStatus, Status = ThisItem.Status).Fg
+                        DisabledColor: =LookUp(tblStatus, Status = ThisItem.Status).Fg
+                        BorderThickness: =0
+                        RadiusTopLeft: =8
+                        RadiusTopRight: =8
+                        RadiusBottomLeft: =8
+                        RadiusBottomRight: =8
+                        Font: =Font.'Segoe UI'
+                        FontWeight: =FontWeight.Bold
+                        Size: =szSmall
+                        DisplayMode: =DisplayMode.View
+                        TabIndex: =-1
+            - lblApplyTo:
+                Control: Label@2.5.1
+                Properties:
+                  Text: ="Apply to"
+                  X: =24
+                  Y: =300
+                  Width: =292
+                  Height: =24
+                  Font: =Font.'Segoe UI'
+                  FontWeight: =FontWeight.Semibold
+                  Size: =szSmall
+                  Color: =clrBody
+            - btnThisDay:
+                Control: Classic/Button@2.2.0
+                Properties:
+                  Text: ="This day"
+                  X: =24
+                  Y: =326
+                  Width: =142
+                  Height: =36
+                  Fill: =If(!locRange, clrPrimaryTint, Color.White)
+                  HoverFill: =clrPrimaryTint
+                  PressedFill: =clrPrimaryTint
+                  Color: =If(!locRange, clrPrimaryDark, clrBody)
+                  HoverColor: =clrPrimaryDark
+                  BorderColor: =If(!locRange, clrPrimary, clrBorderStrong)
+                  BorderThickness: =1
+                  RadiusTopLeft: =8
+                  RadiusTopRight: =8
+                  RadiusBottomLeft: =8
+                  RadiusBottomRight: =8
+                  Font: =Font.'Segoe UI'
+                  FontWeight: =If(!locRange, FontWeight.Semibold, FontWeight.Normal)
+                  Size: =szSmall
+                  OnSelect: |-
+                    =UpdateContext({locRange: false, locBookEnd: locBookDate});
+                    ClearCollect(colRangeAtt, Filter(WFH_Attendance, DayKey = Value(Text(locBookDate, "yyyymmdd"))))
+            - btnDateRange:
+                Control: Classic/Button@2.2.0
+                Properties:
+                  Text: ="Date range"
+                  X: =174
+                  Y: =326
+                  Width: =142
+                  Height: =36
+                  Fill: =If(locRange, clrPrimaryTint, Color.White)
+                  HoverFill: =clrPrimaryTint
+                  PressedFill: =clrPrimaryTint
+                  Color: =If(locRange, clrPrimaryDark, clrBody)
+                  HoverColor: =clrPrimaryDark
+                  BorderColor: =If(locRange, clrPrimary, clrBorderStrong)
+                  BorderThickness: =1
+                  RadiusTopLeft: =8
+                  RadiusTopRight: =8
+                  RadiusBottomLeft: =8
+                  RadiusBottomRight: =8
+                  Font: =Font.'Segoe UI'
+                  FontWeight: =If(locRange, FontWeight.Semibold, FontWeight.Normal)
+                  Size: =szSmall
+                  OnSelect: |-
+                    =UpdateContext({locRange: true})
+            - lblSingleDate:
+                Control: Label@2.5.1
+                Properties:
+                  Text: =Text(locBookDate, "ddd d mmm yyyy")
+                  Visible: =!locRange
+                  X: =24
+                  Y: =370
+                  Width: =292
+                  Height: =38
+                  PaddingLeft: =12
+                  Fill: =clrSoft
+                  BorderColor: =clrBorderStrong
+                  BorderThickness: =1
+                  Font: =Font.'Segoe UI'
+                  Size: =szBody
+                  Color: =clrInk
+            - lblRangeTo:
+                Control: Label@2.5.1
+                Properties:
+                  Text: ="Until"
+                  Visible: =locRange
+                  X: =24
+                  Y: =370
+                  Width: =50
+                  Height: =38
+                  Font: =Font.'Segoe UI'
+                  Size: =szSmall
+                  Color: =clrMuted
+            - dpRangeEnd:
+                Control: Classic/DatePicker@2.6.0
+                Properties:
+                  Visible: =locRange
+                  DefaultDate: =locBookEnd
+                  StartOfWeek: =StartOfWeek.Monday
+                  Format: =DateTimeFormat.ShortDate
+                  X: =78
+                  Y: =370
+                  Width: =238
+                  Height: =38
+                  Font: =Font.'Segoe UI'
+                  Size: =szBody
+                  BorderColor: =clrBorderStrong
+                  BorderThickness: =1
+                  OnChange: |-
+                    =With(
+                        {e: If(Self.SelectedDate < locBookDate, locBookDate, Self.SelectedDate)},
+                        UpdateContext({locBookEnd: e});
+                        ClearCollect(
+                            colRangeAtt,
+                            Filter(WFH_Attendance, DayKey >= Value(Text(locBookDate, "yyyymmdd")) && DayKey <= Value(Text(e, "yyyymmdd")))
+                        )
+                    )
+            - lblNote:
+                Control: Label@2.5.1
+                Properties:
+                  Text: ="Note (optional)"
+                  X: =24
+                  Y: =418
+                  Width: =292
+                  Height: =24
+                  Font: =Font.'Segoe UI'
+                  FontWeight: =FontWeight.Semibold
+                  Size: =szSmall
+                  Color: =clrBody
+            - txtNote:
+                Control: Classic/TextInput@2.3.2
+                Properties:
+                  Default: =locBookNote
+                  HintText: ="e.g. On-call for release window"
+                  Mode: =TextMode.MultiLine
+                  X: =24
+                  Y: =444
+                  Width: =292
+                  Height: =64
+                  Font: =Font.'Segoe UI'
+                  Size: =szBody
+                  BorderColor: =clrBorderStrong
+                  BorderThickness: =1
+                  RadiusTopLeft: =8
+                  RadiusTopRight: =8
+                  RadiusBottomLeft: =8
+                  RadiusBottomRight: =8
+
+            # right column: seat picker (2 columns x 6 rows)
+            - lblChooseSeat:
+                Control: Label@2.5.1
+                Properties:
+                  Text: =If(locBookStatus = "Office", "Choose a seat", "Seat")
+                  X: =360
+                  Y: =84
+                  Width: =250
+                  Height: =24
+                  Font: =Font.'Segoe UI'
+                  FontWeight: =FontWeight.Semibold
+                  Size: =szSmall
+                  Color: =clrBody
+            - lblSeatsAvail:
+                Control: Label@2.5.1
+                Properties:
+                  Text: =CountRows(Filter(galSeats.AllItems, IsBlank(TakenBy))) & " of " & CountRows(colSeats) & " available" & If(locRange, " for the whole range", "")
+                  Visible: =locBookStatus = "Office"
+                  X: =610
+                  Y: =84
+                  Width: =306
+                  Height: =24
+                  Align: =Align.Right
+                  Font: =Font.'Segoe UI'
+                  Size: =szSmall
+                  Color: =clrMuted
+            - galSeats:
+                Control: Gallery@2.15.0
+                Variant: Vertical
+                Properties:
+                  Items: |-
+                    =ForAll(
+                        Sort(colSeats, RowNo * 10 + ColumnNo) As s,
+                        {
+                            SeatID: s.ID,
+                            SeatCode: s.Title,
+                            TakenBy: LookUp(colRangeAtt, Seat.Id = s.ID && Status.Value = "Office" && EmployeeEmail <> gMyEmail).Employee.Value
+                        }
+                    )
+                  Visible: =locBookStatus = "Office"
+                  X: =356
+                  Y: =114
+                  Width: =564
+                  Height: =372
+                  WrapCount: =2
+                  TemplateSize: =56
+                  TemplatePadding: =3
+                  ShowScrollbar: =false
+                  BorderThickness: =0
+                Children:
+                  - btnSeat:
+                      Control: Classic/Button@2.2.0
+                      Properties:
+                        Text: =ThisItem.SeatCode & "     " & If(locBookSeat.ID = ThisItem.SeatID, "Selected", !IsBlank(ThisItem.TakenBy), ThisItem.TakenBy, "Free")
+                        AccessibleLabel: =ThisItem.SeatCode & If(locBookSeat.ID = ThisItem.SeatID, " selected", !IsBlank(ThisItem.TakenBy), " taken by " & ThisItem.TakenBy, " available")
+                        Width: =Parent.TemplateWidth
+                        Height: =Parent.TemplateHeight
+                        Align: =Align.Left
+                        PaddingLeft: =16
+                        Fill: =If(locBookSeat.ID = ThisItem.SeatID, clrPrimary, !IsBlank(ThisItem.TakenBy), clrTrack, Color.White)
+                        HoverFill: =If(locBookSeat.ID = ThisItem.SeatID, clrPrimary, !IsBlank(ThisItem.TakenBy), clrTrack, clrPrimaryTint)
+                        PressedFill: =If(!IsBlank(ThisItem.TakenBy), clrTrack, clrPrimary)
+                        Color: =If(locBookSeat.ID = ThisItem.SeatID, Color.White, !IsBlank(ThisItem.TakenBy), ColorValue("#667085"), clrInk)
+                        HoverColor: =If(locBookSeat.ID = ThisItem.SeatID, Color.White, !IsBlank(ThisItem.TakenBy), ColorValue("#667085"), clrPrimaryDark)
+                        BorderColor: =If(locBookSeat.ID = ThisItem.SeatID, clrPrimary, !IsBlank(ThisItem.TakenBy), clrBorder, ColorValue("#98A2B3"))
+                        BorderThickness: =1
+                        RadiusTopLeft: =8
+                        RadiusTopRight: =8
+                        RadiusBottomLeft: =8
+                        RadiusBottomRight: =8
+                        Font: =Font.'Segoe UI'
+                        FontWeight: =FontWeight.Semibold
+                        Size: =szSmall
+                        OnSelect: |-
+                          =If(
+                              IsBlank(ThisItem.TakenBy),
+                              UpdateContext({locBookSeat: LookUp(colSeats, ID = ThisItem.SeatID)}),
+                              Notify(ThisItem.SeatCode & " is taken by " & ThisItem.TakenBy, NotificationType.Information)
+                          )
+            - lblNoSeatNeeded:
+                Control: Label@2.5.1
+                Properties:
+                  Text: ="No seat is needed for " & Lower(locBookStatus) & " days."
+                  Visible: =locBookStatus <> "Office"
+                  X: =360
+                  Y: =116
+                  Width: =556
+                  Height: =40
+                  Font: =Font.'Segoe UI'
+                  Size: =szBody
+                  Color: =clrMuted
+            - lblSeatInfo:
+                Control: Label@2.5.1
+                Properties:
+                  Text: =If(IsBlank(locBookSeat), "No seat selected", "Seat " & locBookSeat.Title & " · Row " & locBookSeat.RowNo & ", " & locBookSeat.Bay.Value & " bay" & If(CountRows(locBookSeat.Features) > 0, " · " & Concat(locBookSeat.Features, Value, ", "), ""))
+                  Visible: =locBookStatus = "Office"
+                  X: =356
+                  Y: =488
+                  Width: =564
+                  Height: =26
+                  PaddingLeft: =12
+                  Fill: =ColorValue("#F0F4FF")
+                  Font: =Font.'Segoe UI'
+                  Size: =szSmall
+                  Color: =clrPrimaryDark
+
+            # footer
+            - rectDlgDivBottom:
+                Control: Rectangle@2.3.0
+                Properties:
+                  Y: =519
+                  Width: =940
+                  Height: =1
+                  Fill: =clrBorder
+            - btnClearStatus:
+                Control: Classic/Button@2.2.0
+                Properties:
+                  Text: ="Clear status"
+                  Visible: =!locRange && !IsBlank(LookUp(colMyAtt, DayKey = Value(Text(locBookDate, "yyyymmdd"))))
+                  X: =24
+                  Y: =532
+                  Width: =130
+                  Height: =38
+                  Fill: =Color.White
+                  HoverFill: =ColorValue("#FEF3F2")
+                  PressedFill: =ColorValue("#FEE4E2")
+                  Color: =clrAlert
+                  HoverColor: =clrAlert
+                  BorderColor: =ColorValue("#FDA29B")
+                  BorderThickness: =1
+                  RadiusTopLeft: =8
+                  RadiusTopRight: =8
+                  RadiusBottomLeft: =8
+                  RadiusBottomRight: =8
+                  Font: =Font.'Segoe UI'
+                  Size: =szSmall
+                  OnSelect: |-
+                    =With(
+                        {existing: LookUp(WFH_Attendance, Title = gMe.EmployeeID & "_" & Text(locBookDate, "yyyymmdd"))},
+                        If(!IsBlank(existing), IfError(Remove(WFH_Attendance, existing), Notify("Could not clear: " & FirstError.Message, NotificationType.Error)))
+                    );
+                    UpdateContext({locShowBooking: false});
+                    ClearCollect(colMyAtt, Filter(WFH_Attendance, EmployeeEmail = gMyEmail && DayKey >= Value(Text(DateAdd(Today(), -6, TimePeriods.Months), "yyyymmdd"))));
+                    ClearCollect(colTodayAtt, Filter(WFH_Attendance, DayKey = gTodayKey))
+            - btnCancelDlg:
+                Control: Classic/Button@2.2.0
+                Properties:
+                  Text: ="Cancel"
+                  X: =660
+                  Y: =532
+                  Width: =110
+                  Height: =38
+                  Fill: =Color.White
+                  HoverFill: =clrSoft
+                  PressedFill: =clrTrack
+                  Color: =clrBody
+                  HoverColor: =clrInk
+                  BorderColor: =clrBorderStrong
+                  BorderThickness: =1
+                  RadiusTopLeft: =8
+                  RadiusTopRight: =8
+                  RadiusBottomLeft: =8
+                  RadiusBottomRight: =8
+                  Font: =Font.'Segoe UI'
+                  Size: =szSmall
+                  OnSelect: |-
+                    =UpdateContext({locShowBooking: false})
+            - btnConfirm:
+                Control: Classic/Button@2.2.0
+                Properties:
+                  Text: ="Confirm"
+                  X: =780
+                  Y: =532
+                  Width: =136
+                  Height: =38
+                  Fill: =clrPrimary
+                  HoverFill: =clrPrimaryDark
+                  PressedFill: =clrPrimaryDark
+                  Color: =Color.White
+                  HoverColor: =Color.White
+                  BorderThickness: =0
+                  RadiusTopLeft: =8
+                  RadiusTopRight: =8
+                  RadiusBottomLeft: =8
+                  RadiusBottomRight: =8
+                  Font: =Font.'Segoe UI'
+                  FontWeight: =FontWeight.Semibold
+                  Size: =szSmall
+                  OnSelect: |-
+                    =With(
+                        {endDate: If(locRange, locBookEnd, locBookDate)},
+                        With(
+                            {
+                                days: Filter(
+                                    ForAll(
+                                        Sequence(DateDiff(locBookDate, endDate, TimePeriods.Days) + 1, 0) As n,
+                                        {D: DateAdd(locBookDate, n.Value, TimePeriods.Days)}
+                                    ),
+                                    Weekday(D, StartOfWeek.Monday) <= 5 && IsBlank(LookUp(colHolidays, DayKey = Value(Text(D, "yyyymmdd"))))
+                                ),
+                                seatTaken: locBookStatus = "Office" && !IsBlank(LookUp(colRangeAtt, Seat.Id = locBookSeat.ID && Status.Value = "Office" && EmployeeEmail <> gMyEmail))
+                            },
+                            If(
+                                IsBlank(gMe),
+                                Notify("You are not registered in WFH_Employees.", NotificationType.Error),
+                                locBookStatus = "Office" && IsBlank(locBookSeat),
+                                Notify("Please choose a seat for your office day.", NotificationType.Warning),
+                                seatTaken,
+                                Notify("Seat " & locBookSeat.Title & " is already taken on at least one selected day. Please pick another seat.", NotificationType.Error),
+                                IsEmpty(days),
+                                Notify("There are no working days in this selection.", NotificationType.Warning),
+                                endDate > DateAdd(Today(), gBookingWindow, TimePeriods.Days),
+                                Notify("You can set your status up to " & gBookingWindow & " days ahead.", NotificationType.Warning),
+                                Clear(colSaveErrors);
+                                ForAll(
+                                    days As x,
+                                    With(
+                                        {
+                                            k: Text(x.D, "yyyymmdd"),
+                                            existing: LookUp(WFH_Attendance, Title = gMe.EmployeeID & "_" & Text(x.D, "yyyymmdd"))
+                                        },
+                                        IfError(
+                                            Patch(
+                                                WFH_Attendance,
+                                                If(IsBlank(existing), Defaults(WFH_Attendance), existing),
+                                                {
+                                                    Title: gMe.EmployeeID & "_" & k,
+                                                    Employee: {Id: gMe.ID, Value: gMe.Title},
+                                                    EmployeeEmail: gMyEmail,
+                                                    WorkDate: x.D,
+                                                    DayKey: Value(k),
+                                                    MonthKey: Value(Left(k, 6)),
+                                                    WeekKey: Year(DateAdd(x.D, 4 - Weekday(x.D, StartOfWeek.Monday), TimePeriods.Days)) * 100 + ISOWeekNum(x.D),
+                                                    Status: {Value: locBookStatus},
+                                                    Seat: If(locBookStatus = "Office", {Id: locBookSeat.ID, Value: locBookSeat.Title}, Blank()),
+                                                    SeatDateKey: If(locBookStatus = "Office", locBookSeat.Title & "_" & k, "NONE_" & gMe.EmployeeID & "_" & k),
+                                                    Notes: txtNote.Text
+                                                }
+                                            ),
+                                            Collect(colSaveErrors, {ErrDay: x.D, Message: FirstError.Message})
+                                        )
+                                    )
+                                );
+                                If(
+                                    IsEmpty(colSaveErrors),
+                                    Notify(If(CountRows(days) = 1, "Status saved.", CountRows(days) & " days saved."), NotificationType.Success);
+                                    UpdateContext({locShowBooking: false}),
+                                    Notify(
+                                        "Could not save " & Concat(colSaveErrors, Text(ErrDay, "d mmm"), ", ") & ". The seat may have just been taken – please refresh and try again.",
+                                        NotificationType.Error
+                                    )
+                                );
+                                ClearCollect(colMyAtt, Filter(WFH_Attendance, EmployeeEmail = gMyEmail && DayKey >= Value(Text(DateAdd(Today(), -6, TimePeriods.Months), "yyyymmdd"))));
+                                ClearCollect(colTodayAtt, Filter(WFH_Attendance, DayKey = gTodayKey));
+                                ClearCollect(colRangeAtt, Filter(WFH_Attendance, DayKey >= Value(Text(locBookDate, "yyyymmdd")) && DayKey <= Value(Text(endDate, "yyyymmdd"))))
+                            )
+                        )
+                    )
