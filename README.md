@@ -5,7 +5,7 @@ A Power Apps canvas app (tablet, 1366 × 768) where Production IT employees mark
 **daily / weekly / monthly** views. Backend: SharePoint Online lists. Connectors used are all
 standard (SharePoint, Office 365 Users, Office 365 Outlook), so no premium licence is needed.
 
-Page designs: https://claude.ai/artifact/H2YqAeDgrmjaEDJmNxpZ1D
+
 
 ```
 WFH Status Tracker/
